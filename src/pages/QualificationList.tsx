@@ -3,7 +3,7 @@ import { Button, Container, Form, InputGroup, ListGroup, Alert, Spinner } from "
 import { useQualificationApi } from "../hooks/useQualificationApi";
 import type { Qualification } from "../types";
 
-export function QualiList() {
+export function QualificationList() {
     const { fetchQualifications, createQualification, deleteQualification, loading, error } = useQualificationApi();
     
     const [qualifications, setQualifications] = useState<Qualification[]>([]);
