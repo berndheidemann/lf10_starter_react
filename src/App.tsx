@@ -1,46 +1,50 @@
-import './App.css'
-import {Container, Nav, Navbar} from "react-bootstrap";
-import {Link, Route, Routes} from "react-router-dom";
-import {UnsecuredFoo} from "./pages/UnsecuredFoo.tsx";
-import {SecuredBar} from "./pages/SecuredBar.tsx";
-import {Home} from "./pages/Home.tsx";
-import RequireAuth from "./auth/RequireAuth.tsx";
-import {EmployeeTable} from "./pages/EmployeeTable.tsx";
+import "./styles/App.css";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "react-oidc-context";
+import { Loader } from "./components/common/Loader.tsx";
+import { AppLayout } from "./components/layout/AppLayout.tsx";
+import { Callback } from "./pages/Callback.tsx";
+import Dashboard from "./pages/Dashboard";
+import { EmployeeAdd } from "./pages/EmployeeAdd.tsx";
+import { EmployeeDetails } from "./pages/EmployeeDetails.tsx";
+import { EmployeeEdit } from "./pages/EmployeeEdit.tsx";
+import { EmployeeOverview } from "./pages/EmployeeOverview.tsx";
+import { Login } from "./pages/Login.tsx";
+import { QualificationsOverview } from "./pages/QualificationsOverview.tsx";
+import { EMPLOYEE_ROUTES } from "./features/employees/routes";
 
+// Zentrale Route-Konfiguration der Anwendung.
 function App() {
+    const auth = useAuth();
 
+    // Solange OIDC den Login-Status prueft, zeigen wir nur einen Loader.
+    if (auth.isLoading) {
+        return <Loader />;
+    }
 
     return (
-        <Container>
-            <Navbar bg="light" expand="lg">
-                <Container>
-                    <Navbar.Brand href="#home">React-Bootstrap</Navbar.Brand>
-                    <Navbar.Toggle aria-controls="basic-navbar-nav"/>
-                    <Navbar.Collapse id="basic-navbar-nav">
-                        <Nav className="me-auto">
-                            <Nav.Link as={Link} to="/foo">Foo</Nav.Link>
-                            <Nav.Link as={Link} to="/bar">Bar</Nav.Link>
-                            <Nav.Link as={Link} to="/employees">Mitarbeiter</Nav.Link>
-                        </Nav>
-                    </Navbar.Collapse>
-                </Container>
-            </Navbar>
-            <Routes>
-                <Route path="/" element={<Home/>}/>
-                <Route path="/foo" element={<UnsecuredFoo/>}/>
-                <Route path="/bar" element={
-                    <RequireAuth>
-                        <SecuredBar/>
-                    </RequireAuth>
-                }/>
-                <Route path="/employees" element={
-                    <RequireAuth>
-                        <EmployeeTable/>
-                    </RequireAuth>
-                }/>
-            </Routes>
-        </Container>
-    )
+        <Routes>
+            <Route path="/callback" element={<Callback />} />
+
+            {/* Nicht eingeloggt: jeder Pfad fuehrt zur Login-Seite */}
+            {!auth.isAuthenticated && <Route path="*" element={<Login />} />}
+
+            {/* Eingeloggt: alle geschuetzten Seiten inkl. Mitarbeiterverwaltung */}
+            {auth.isAuthenticated && (
+                <>
+                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                    <Route element={<AppLayout />}>
+                        <Route path="/dashboard" element={<Dashboard />} />
+                        <Route path={EMPLOYEE_ROUTES.overview} element={<EmployeeOverview />} />
+                        <Route path={EMPLOYEE_ROUTES.create} element={<EmployeeAdd />} />
+                        <Route path={EMPLOYEE_ROUTES.detailsPattern} element={<EmployeeDetails />} />
+                        <Route path={EMPLOYEE_ROUTES.editPattern} element={<EmployeeEdit />} />
+                        <Route path="/qualifications" element={<QualificationsOverview />} />
+                    </Route>
+                </>
+            )}
+        </Routes>
+    );
 }
 
-export default App
+export default App;
